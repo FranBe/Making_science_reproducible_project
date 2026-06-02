@@ -1,0 +1,91 @@
+name: Requirements freshness check
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_age_days:
+        description: "Maximum allowed age of requirements.txt in days"
+        required: false
+        default: "30"
+  push:
+    branches: ["main"]
+    paths:
+      - "requirements.txt"
+      - ".github/workflows/GitHub_Action_Assignment.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "requirements.txt"
+      - ".github/workflows/GitHub_Action_Assignment.yml"
+  schedule:
+    - cron: "0 8 * * *"
+
+jobs:
+  requirements-age-check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check requirements freshness
+        id: check
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ ! -f requirements.txt ]]; then
+            echo "ERROR: requirements.txt does not exist in repository root."
+            exit 1
+          fi
+
+          MAX_AGE_DAYS="${{ github.event.inputs.max_age_days }}"
+          if [[ -z "$MAX_AGE_DAYS" ]]; then
+            MAX_AGE_DAYS="${{ vars.REQUIREMENTS_MAX_AGE_DAYS }}"
+          fi
+          if [[ -z "$MAX_AGE_DAYS" ]]; then
+            MAX_AGE_DAYS="30"
+          fi
+
+          if ! [[ "$MAX_AGE_DAYS" =~ ^[0-9]+$ ]]; then
+            echo "ERROR: max_age_days must be a non-negative integer. Got: $MAX_AGE_DAYS"
+            exit 1
+          fi
+
+          LAST_UPDATE_TS="$(git log -1 --format=%ct -- requirements.txt || true)"
+          if [[ -z "$LAST_UPDATE_TS" ]]; then
+            echo "ERROR: Could not determine last update date for requirements.txt"
+            exit 1
+          fi
+
+          NOW_TS="$(date +%s)"
+          AGE_DAYS="$(( (NOW_TS - LAST_UPDATE_TS) / 86400 ))"
+          LAST_UPDATE_UTC="$(date -u -d "@$LAST_UPDATE_TS" "+%Y-%m-%d %H:%M:%S UTC")"
+
+          echo "requirements.txt last update: $LAST_UPDATE_UTC"
+          echo "Configured max age (days): $MAX_AGE_DAYS"
+          echo "Current age (days): $AGE_DAYS"
+
+          echo "last_update_utc=$LAST_UPDATE_UTC" >> "$GITHUB_OUTPUT"
+          echo "max_age_days=$MAX_AGE_DAYS" >> "$GITHUB_OUTPUT"
+          echo "age_days=$AGE_DAYS" >> "$GITHUB_OUTPUT"
+
+          if (( AGE_DAYS > MAX_AGE_DAYS )); then
+            echo "outdated=true" >> "$GITHUB_OUTPUT"
+            echo "WARNING: requirements.txt is outdated by more than $MAX_AGE_DAYS days."
+          else
+            echo "outdated=false" >> "$GITHUB_OUTPUT"
+            echo "requirements.txt is within the allowed update window."
+          fi
+
+      - name: Warn when requirements are outdated
+        if: steps.check.outputs.outdated == 'true'
+        run: |
+          echo "WARNING: requirements.txt is outdated (older than configured threshold)."
+          echo "Last update (UTC): ${{ steps.check.outputs.last_update_utc }}"
+          echo "Current age (days): ${{ steps.check.outputs.age_days }}"
+          echo "Allowed age (days): ${{ steps.check.outputs.max_age_days }}"
