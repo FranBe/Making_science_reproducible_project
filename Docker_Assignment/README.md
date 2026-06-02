@@ -29,10 +29,15 @@ Regarding Jupyter Lab or Jupyter notebook, there are available images with the s
 
 ## The libraries
 
-I'm going to install the libraries directly, without using any python virtual environment or package manager. The main reasons:  
+### Without package manager
+The first way I use is installing the libraries directly, without using any python virtual environment or package manager. The main reasons:  
 - a container offers isolation and it is for default an environment it self
 - as I won't need to have different environments inside my docker container, 
 - to keep it simpler 
+
+### Using UV for dependencies
+
+...
 
 ## Container execution
 
