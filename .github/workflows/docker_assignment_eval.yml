@@ -32,6 +32,7 @@ jobs:
           push: false
           context: .
           file: Docker_Assignment/docker/Dockerfile
+          
         # We allow it to continue on error so we can capture the output and provide feedback
         continue-on-error: true
 

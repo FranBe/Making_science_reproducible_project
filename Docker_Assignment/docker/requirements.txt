@@ -1,0 +1,16 @@
+# Interactive environment
+jupyterlab>=4.3.5
+
+# Data manipulation and analysis
+numpy>=2.2.0
+pandas>=2.2.3
+
+# Scientific computing and machine learning
+scipy>=1.17.1
+scikit-learn>=1.8.0
+statsmodels>=0.14.4
+
+# Data visualization
+matplotlib>=3.10.9
+seaborn>=0.13.2
+plotly>=6.7.0

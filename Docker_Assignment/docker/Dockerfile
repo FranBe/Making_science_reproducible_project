@@ -12,6 +12,9 @@ RUN apt-get update && apt-get install -y \
     libffi-dev \
     && apt-get clean
 
+# Print the current working directory to verify it's set correctly
+RUN echo "$PWD"
+
 # Copy the requirements file into the container
 COPY requirements.txt .
 
