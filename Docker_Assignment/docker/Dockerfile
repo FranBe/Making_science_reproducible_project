@@ -1,21 +1,31 @@
+# Use Python 3.12 as the base image
 FROM python:3.12-slim
 
-WORKDIR /workspace
+# Set the working directory in the container
+WORKDIR /app
 
-# Installing UV
-RUN curl -LsSf https://astral.sh/uv/install.sh | sh
+# Install system dependencies for data science packages
+RUN apt-get update && apt-get install -y \
+    build-essential \
+    libcurl4-openssl-dev \
+    libssl-dev \
+    libffi-dev \
+    && apt-get clean
 
-# Adding UV to PATH
-ENV PATH="/root/.local/bin:$PATH"   
+# Copy the requirements file into the container
+COPY requirements.txt .
 
-# Copying the project files
-COPY pyproject.toml uv.lock ./
+# Install Jupyter Lab and common data science packages
 
-# Installing dependencies using UV
-RUN uv sync --no-dev    
+RUN pip install --no-cache-dir \
+    -r requirements.txt \
+    && pip install --upgrade pip
 
-# Copying the rest of the project files
-COPY main.py ./
+# Expose Jupyter Lab's default port
+EXPOSE 8888
 
-# Command to run the application
-CMD ["uv", "run", "main.py"]    
+# Set the default command to launch Jupyter Lab (only for local development, not recommended for production)
+CMD ["jupyter", "lab", "--ip=*", "--port=8888", "--no-browser", "--allow-root", "--NotebookApp.token=''"]
+
+# Optional: you can use this line if you don't want to disable the token authentication (not recommended for production)
+#CMD ["jupyter", "lab", "--ip=*", "--port=8888", "--no-browser", "--allow-root"]
